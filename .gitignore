@@ -1,0 +1,6 @@
+build/
+build-lint/
+dist/
+target/
+*.o
+*.a
