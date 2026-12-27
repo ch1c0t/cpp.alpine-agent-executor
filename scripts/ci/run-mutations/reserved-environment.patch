@@ -1,6 +1,0 @@
-diff --git a/src/protocol.cpp b/src/protocol.cpp
---- a/src/protocol.cpp
-+++ b/src/protocol.cpp
-@@ -90,1 +90,1 @@
--    if (!valid_env_key(key) || reserved_env(key) || has_nul(value)) {
-+    if (!valid_env_key(key) || false || has_nul(value)) {
