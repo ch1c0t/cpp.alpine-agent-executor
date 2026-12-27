@@ -38,6 +38,12 @@ gh repo view "$REPO" --json nameWithOwner >/dev/null
 git remote set-url origin "https://github.com/$REPO.git"
 git fetch --no-tags origin "refs/heads/$BASE_BRANCH"
 BASE_SHA="$(git rev-parse FETCH_HEAD)"
+for workflow in .github/workflows/ci.yml .github/workflows/lint.yml; do
+  if ! git cat-file -e "$BASE_SHA:$workflow" 2>/dev/null; then
+    echo "Base branch is missing $workflow." >&2
+    exit 2
+  fi
+done
 
 RUN_TAG="${MUTATION_RUN_ID:-$(date -u +%Y%m%dT%H%M%SZ)-$$}"
 RUN_TAG="${RUN_TAG//[^A-Za-z0-9._-]/-}"
@@ -144,6 +150,10 @@ run_mutation_pr() {
 
   git worktree add -b "$branch" "$worktree" "$BASE_SHA"
   ACTIVE_WORKTREE="$worktree"
+  if ! git -C "$worktree" cat-file -e "HEAD:$spec" 2>/dev/null; then
+    echo "Base branch is missing focused spec: $spec" >&2
+    return 1
+  fi
   ACTIVE_BRANCH="$branch"
   ACTIVE_REMOTE_BRANCH="$branch"
 
