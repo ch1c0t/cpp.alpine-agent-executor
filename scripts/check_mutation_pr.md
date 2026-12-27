@@ -16,8 +16,8 @@ It waits for the pull-request workflows and requires:
 - `build / build` to pass.
 - `cpp` (lint) to pass.
 - `acceptance / rspec` to fail.
-- The failed acceptance log to contain the assertion associated with
-  the selected mutation.
+- The failed acceptance log to contain both the selected example name
+  and its expected assertion message.
 
 A verified PR is closed and its remote branch deleted. Unexpected
 results leave the PR open for inspection by default. Set
