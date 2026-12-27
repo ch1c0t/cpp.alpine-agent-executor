@@ -21,3 +21,12 @@ jobs:
 
       - name: Verify intentional regressions are detected
         run: bash scripts/ci/run-mutations.sh
+
+      - name: Upload focused mutation reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mutation-reports
+          path: build/mutation-logs/
+          if-no-files-found: ignore
+          retention-days: 7
