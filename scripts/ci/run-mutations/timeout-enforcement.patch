@@ -1,6 +1,0 @@
-diff --git a/src/process.cpp b/src/process.cpp
---- a/src/process.cpp
-+++ b/src/process.cpp
-@@ -191,1 +191,1 @@
--        if (!child_done && !timed_out &&
-+        if (false && !timed_out &&
