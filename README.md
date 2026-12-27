@@ -75,3 +75,16 @@ completion, and port connections/disconnections.
 See [docs/PROTOCOL.md](docs/PROTOCOL.md) for the wire protocol.
 The RSpec acceptance suite is copied from the Rust implementation and
 runs against the built C++ executable through `ALPINE_AGENT_EXECUTOR`.
+
+## Mutation PR checks
+
+Run one real pull-request mutation canary at a time:
+
+```sh
+scripts/check_mutation_pr --list
+scripts/check_mutation_pr protocol-version test/acceptance-hardening
+```
+
+The canary expects the build and lint checks to pass and the acceptance
+check to fail on the selected mutation's assertion. See
+[scripts/check_mutation_pr.md](scripts/check_mutation_pr.md).
