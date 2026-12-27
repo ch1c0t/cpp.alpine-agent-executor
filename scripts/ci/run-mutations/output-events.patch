@@ -1,0 +1,6 @@
+diff --git a/src/process.cpp b/src/process.cpp
+--- a/src/process.cpp
++++ b/src/process.cpp
+@@ -126,1 +126,1 @@
+-  port.write_all(event.dump() + "\n");
++  (void)event;
