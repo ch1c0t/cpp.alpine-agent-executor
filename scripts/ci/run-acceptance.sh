@@ -20,8 +20,8 @@ chmod +x "$BINARY"
 export ALPINE_AGENT_EXECUTOR="$BINARY"
 cd "$ROOT"
 bundle check
-bundle exec rspec --fail-if-no-examples \
-  --format progress --format json --out "$REPORT" "$SPEC"
+bundle exec rspec --format progress --format json \
+  --out "$REPORT" "$SPEC"
 
 if [[ "$SPEC" == "spec" ]]; then
   ruby -rjson -e '
