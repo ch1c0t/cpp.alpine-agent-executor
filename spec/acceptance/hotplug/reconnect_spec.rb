@@ -21,11 +21,11 @@ RSpec.describe "virtio-serial reconnection" do
           args: ["second"]
         )
         expect(events).to finish_with(exit_code: 0)
+        expect(audit_events).to record_audit_sequence(
+          "device_connected", "device_disconnected",
+          "device_connected"
+        )
       end
-      expect(audit_events).to record_audit_sequence(
-        "device_connected", "device_disconnected",
-        "device_connected"
-      )
     end
   end
 end
