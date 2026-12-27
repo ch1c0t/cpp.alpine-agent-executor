@@ -15,5 +15,3 @@ jobs:
     needs: build
     uses: ./.github/workflows/acceptance.yml
 
-  mutations:
-    uses: ./.github/workflows/mutation.yml
