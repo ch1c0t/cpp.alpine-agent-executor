@@ -23,7 +23,8 @@ RSpec.describe "virtio-serial interruption" do
           request_id: "interrupted-001"), timeout: 3
       )
       sleep 0.6
-      expect(File).not_to exist(marker)
+      expect(File).not_to exist(marker),
+        "disconnect left a descendant process alive"
       with_connected_port(entry: "vport3p1") do |master|
         events = run_request(
           master, id: "after-unplug-001",
