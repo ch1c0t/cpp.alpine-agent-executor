@@ -46,6 +46,7 @@ changes = {
         "    child_done = true;",
         "auto interrupted = [&] {\n"
         "    ::kill(pid, SIGKILL);\n"
+        "    while (::waitpid(pid, &status, 0) < 0 && errno == EINTR) {}\n"
         "    child_done = true;")],
 }
 for old, new in changes[kind]:
