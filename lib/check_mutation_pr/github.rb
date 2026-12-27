@@ -78,9 +78,11 @@ module CheckMutationPR
       ))
     end
 
-    def failure_log(run_id)
-      @command.call("gh", "run", "view", run_id.to_s,
-                    "--repo", @repo, "--log-failed")
+    def failure_log(job_id)
+      @command.call(
+        "gh", "run", "view", "--job", job_id.to_s,
+        "--repo", @repo, "--log", combine_stderr: true
+      )
     end
 
     private
