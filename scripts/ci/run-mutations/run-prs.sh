@@ -166,10 +166,10 @@ run_mutation_pr() {
   git -C "$worktree" push --set-upstream origin "$branch"
 
   pr_body="Intentional mutation canary. This PR weakens $name in
-`$source`.
+$source.
 
-Expected focused spec: `$spec`
-Expected assertion: `$expected`
+Expected focused spec: $spec
+Expected assertion: $expected
 
 The acceptance check must fail on that assertion. Build and lint
 checks must pass. This PR is automatically closed after verification."
