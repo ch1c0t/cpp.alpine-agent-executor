@@ -106,8 +106,8 @@ module CheckMutationPR
       run && run["status"] == "completed"
     end
 
-    def workspace_base(_workspace)
-      @base
+    def workspace_base(workspace)
+      workspace.base
     end
 
     def mutation_name(mutation)
