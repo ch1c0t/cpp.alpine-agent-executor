@@ -150,12 +150,12 @@ run_mutation_pr() {
 
   git worktree add -b "$branch" "$worktree" "$BASE_SHA"
   ACTIVE_WORKTREE="$worktree"
+  ACTIVE_BRANCH="$branch"
+  ACTIVE_REMOTE_BRANCH="$branch"
   if ! git -C "$worktree" cat-file -e "HEAD:$spec" 2>/dev/null; then
     echo "Base branch is missing focused spec: $spec" >&2
     return 1
   fi
-  ACTIVE_BRANCH="$branch"
-  ACTIVE_REMOTE_BRANCH="$branch"
 
   git -C "$worktree" apply --check "$PATCH_DIR/$patch"
   git -C "$worktree" apply "$PATCH_DIR/$patch"
