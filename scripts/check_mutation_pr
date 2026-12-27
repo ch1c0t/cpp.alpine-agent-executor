@@ -1,0 +1,300 @@
+#!/usr/bin/env ruby
+
+require "fileutils"
+require "json"
+require "open3"
+require "securerandom"
+require "tmpdir"
+
+class MutationPR
+  ROOT = File.expand_path("..", __dir__)
+  PATCHES = File.join(ROOT, "scripts", "mutations")
+
+  MUTATIONS = {
+    "protocol-version" => {
+      source: "src/protocol.cpp",
+      patch: "protocol-version.patch",
+      spec: "spec/acceptance/execution/protocol_version_spec.rb",
+      assertion: "expected rejected request"
+    },
+    "reserved-environment" => {
+      source: "src/protocol.cpp",
+      patch: "reserved-environment.patch",
+      spec: "spec/acceptance/execution/environment_spec.rb",
+      assertion: "expected rejected request"
+    },
+    "output-events" => {
+      source: "src/process.cpp",
+      patch: "output-events.patch",
+      spec: "spec/acceptance/execution/streams_spec.rb",
+      assertion: "expected stdout output"
+    },
+    "timeout-enforcement" => {
+      source: "src/process.cpp",
+      patch: "timeout-enforcement.patch",
+      spec: "spec/acceptance/execution/timeout_spec.rb",
+      assertion: "expected one completion exit=124"
+    },
+    "disconnect-process-group" => {
+      source: "src/process.cpp",
+      patch: "disconnect-process-group.patch",
+      spec: "spec/acceptance/hotplug/interrupt_spec.rb",
+      assertion: "disconnect left a descendant process alive"
+    }
+  }.freeze
+
+  class Error < StandardError; end
+
+  def self.list
+    MUTATIONS.each_key { |name| puts name }
+  end
+
+  def self.run(name, base)
+    new(name, base).run
+  end
+
+  def initialize(name, base)
+    @name = name
+    @mutation = MUTATIONS.fetch(name)
+    @base = base
+    @repo = ENV["GITHUB_REPOSITORY"]
+    @tag = "#{Time.now.utc.strftime('%Y%m%dT%H%M%S')}-#{SecureRandom.hex(4)}"
+    @branch = "mutation-canary/#{@tag}/#{@name}"
+    @wait_seconds = parse_wait_seconds
+    @log_dir = File.join(ROOT, "build", "mutation-pr-logs")
+    @remote_pushed = false
+    @verified = false
+  end
+
+  def run
+    validate_environment
+    validate_base
+    create_mutation_branch
+    push_branch
+    open_pull_request
+    verify_checks
+    @verified = true
+    puts "PASS: #{@name} was detected by the expected PR checks."
+  ensure
+    cleanup
+  end
+
+  private
+
+  def parse_wait_seconds
+    value = Integer(ENV.fetch("MUTATION_WAIT_SECONDS", "2400"), 10)
+    raise Error, "MUTATION_WAIT_SECONDS must be positive" unless value.positive?
+    value
+  rescue ArgumentError
+    raise Error, "MUTATION_WAIT_SECONDS must be a positive integer"
+  end
+
+  def validate_environment
+    if ENV["GITHUB_ACTIONS"] == "true" &&
+       ENV["MUTATION_PR_TOKEN"].to_s.empty?
+      raise Error, "Set MUTATION_PR_TOKEN; GITHUB_TOKEN checks need approval"
+    end
+    ENV["GH_TOKEN"] = ENV["MUTATION_PR_TOKEN"] if ENV["MUTATION_PR_TOKEN"]
+    %w[git gh].each do |command|
+      raise Error, "Missing command: #{command}" unless executable?(command)
+    end
+    capture("gh", "auth", "status", "--hostname", "github.com")
+    capture("gh", "auth", "setup-git", "--hostname", "github.com")
+    @repo ||= capture("gh", "repo", "view", "--json", "nameWithOwner",
+                      "--jq", ".nameWithOwner").strip
+    unless @repo.match?(/\A[^\/]+\/[^\/]+\z/)
+      raise Error, "Invalid repository name: #{@repo}"
+    end
+  end
+
+  def validate_base
+    capture("git", "check-ref-format", "--branch", @base)
+    @remote = "https://github.com/#{@repo}.git"
+    capture("git", "fetch", "--no-tags", @remote, "refs/heads/#{@base}")
+    @base_sha = capture("git", "rev-parse", "FETCH_HEAD").strip
+    %w[.github/workflows/ci.yml .github/workflows/lint.yml].each do |path|
+      capture("git", "cat-file", "-e", "#{@base_sha}:#{path}")
+    end
+    capture("git", "cat-file", "-e", "#{@base_sha}:#{@mutation[:spec]}")
+  end
+
+  def create_mutation_branch
+    @temp_dir = Dir.mktmpdir("mutation-#{@name}-")
+    @worktree = File.join(@temp_dir, "worktree")
+    capture("git", "worktree", "add", "-b", @branch, @worktree, @base_sha)
+    @local_branch = true
+
+    patch = File.join(PATCHES, @mutation[:patch])
+    capture("git", "-C", @worktree, "apply", "--check", patch)
+    capture("git", "-C", @worktree, "apply", patch)
+    changed = capture("git", "-C", @worktree, "diff", "--name-only")
+      .lines.map(&:strip).reject(&:empty?)
+    unless changed == [@mutation[:source]]
+      raise Error, "Mutation changed unexpected files: #{changed.join(', ')}"
+    end
+
+    capture("git", "-C", @worktree, "-c", "user.name=mutation-check",
+            "-c", "user.email=mutation-check@users.noreply.github.com",
+            "commit", "-am", "test: introduce #{@name} mutation")
+    @head_sha = capture("git", "-C", @worktree, "rev-parse", "HEAD").strip
+  end
+
+  def push_branch
+    @remote_pushed = true
+    capture("git", "-C", @worktree, "push", @remote, @branch)
+  end
+
+  def open_pull_request
+    body = <<~BODY
+      Intentional mutation canary for `#{@name}`.
+
+      Source: `#{@mutation[:source]}`
+      Targeted acceptance spec: `#{@mutation[:spec]}`
+      Expected assertion: `#{@mutation[:assertion]}`
+
+      The build and lint checks must pass. The acceptance check must fail
+      on the expected assertion. This temporary PR is closed after a
+      successful verification.
+    BODY
+    output = capture("gh", "pr", "create", "--repo", @repo,
+                     "--base", @base, "--head", @branch,
+                     "--title", "[mutation] #{@name}", "--body", body)
+    @pr_url = output[/https:\/\/github\.com\/[^\s]+/]
+    raise Error, "Could not determine created PR URL: #{output}" unless @pr_url
+    puts "Opened #{@pr_url}"
+  end
+
+  def verify_checks
+    ci_run, lint_run = wait_for_workflows
+    ci = workflow_details(ci_run)
+    lint = workflow_details(lint_run)
+    results = {
+      "build / build" => job_conclusion(ci, "build / build"),
+      "acceptance / rspec" => job_conclusion(ci, "acceptance / rspec"),
+      "cpp" => job_conclusion(lint, "cpp")
+    }
+    expected = {
+      "build / build" => "success",
+      "acceptance / rspec" => "failure",
+      "cpp" => "success"
+    }
+    unless results == expected
+      raise Error, "Unexpected PR checks: #{results.inspect}"
+    end
+    verify_failure_log(ci_run.fetch("databaseId"))
+    puts "Build: success; acceptance: expected failure; lint: success"
+    puts "CI: #{ci.fetch('url')}"
+    puts "Lint: #{lint.fetch('url')}"
+  end
+
+  def wait_for_workflows
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + @wait_seconds
+    loop do
+      ci = find_run("ci.yml")
+      lint = find_run("lint.yml")
+      if ci && lint && ci["status"] == "completed" &&
+         lint["status"] == "completed"
+        return [ci, lint]
+      end
+      now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      raise Error, "Timed out waiting for PR checks" if now >= deadline
+      sleep 10
+    end
+  end
+
+  def find_run(workflow)
+    runs = JSON.parse(capture(
+      "gh", "run", "list", "--repo", @repo, "--branch", @branch,
+      "--event", "pull_request", "--workflow", workflow,
+      "--json", "databaseId,headSha,status,createdAt", "--limit", "20"
+    ))
+    runs.select { |run| run["headSha"] == @head_sha }
+      .max_by { |run| run["createdAt"].to_s }
+  end
+
+  def workflow_details(run)
+    JSON.parse(capture(
+      "gh", "run", "view", run.fetch("databaseId").to_s,
+      "--repo", @repo, "--json", "status,conclusion,jobs,url"
+    ))
+  end
+
+  def job_conclusion(run, name)
+    job = run.fetch("jobs").find { |item| item["name"] == name }
+    job ? job["conclusion"] : "missing"
+  end
+
+  def verify_failure_log(run_id)
+    FileUtils.mkdir_p(@log_dir)
+    path = File.join(@log_dir, "#{@tag}-#{@name}.log")
+    output = capture("gh", "run", "view", run_id.to_s,
+                     "--repo", @repo, "--log-failed")
+    File.write(path, output)
+    unless output.include?(@mutation[:assertion])
+      raise Error, "Expected assertion absent from acceptance log: #{path}"
+    end
+    puts "Failure log: #{path}"
+  end
+
+  def cleanup
+    if @pr_url
+      if @verified || ENV.fetch("MUTATION_KEEP_FAILED_PR", "1") == "0"
+        optional("gh", "pr", "close", @pr_url, "--repo", @repo,
+                 "--delete-branch")
+      else
+        warn "Leaving unexpected mutation PR open: #{@pr_url}"
+      end
+    elsif @remote_pushed
+      optional("git", "push", @remote, "--delete", @branch)
+    end
+    optional("git", "worktree", "remove", "--force", @worktree) if @worktree
+    optional("git", "branch", "-D", @branch) if @local_branch
+    FileUtils.remove_entry(@temp_dir) if @temp_dir && File.exist?(@temp_dir)
+  end
+
+  def capture(*command)
+    out, err, status = Open3.capture3(*command, chdir: ROOT)
+    return out if status.success?
+    raise Error, "#{command.join(' ')} failed (#{status.exitstatus})\n#{out}#{err}"
+  end
+
+  def optional(*command)
+    _out, err, status = Open3.capture3(*command, chdir: ROOT)
+    warn "Cleanup failed: #{err}" unless status.success?
+  end
+
+  def executable?(command)
+    ENV.fetch("PATH", "").split(File::PATH_SEPARATOR).any? do |dir|
+      File.executable?(File.join(dir, command))
+    end
+  end
+end
+
+if ARGV == ["--list"]
+  MutationPR.list
+  exit 0
+end
+if ARGV == ["--help"]
+  puts "Usage: scripts/check_mutation_pr MUTATION BASE_BRANCH"
+  puts "       scripts/check_mutation_pr --list"
+  exit 0
+end
+unless ARGV.length == 2
+  warn "Usage: scripts/check_mutation_pr MUTATION BASE_BRANCH"
+  warn "Run with --list to see available mutations."
+  exit 2
+end
+
+name, base = ARGV
+unless MutationPR::MUTATIONS.key?(name)
+  warn "Unknown mutation: #{name}"
+  warn "Available mutations: #{MutationPR::MUTATIONS.keys.join(', ')}"
+  exit 2
+end
+
+begin
+  MutationPR.run(name, base)
+rescue MutationPR::Error => error
+  warn error.message
+  exit 1
+end
