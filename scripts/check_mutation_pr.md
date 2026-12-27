@@ -25,7 +25,7 @@ A verified PR is closed and its remote branch deleted. Unexpected
 results leave the PR open for inspection by default. Set
 `MUTATION_KEEP_FAILED_PR=0` to close unexpected PRs as well.
 
-The runner requires Ruby 4.1+, Git, and GitHub CLI (`gh`). Authenticate
+The runner requires Ruby 4.1, Git, and GitHub CLI (`gh`). Authenticate
 with `gh auth login`, or set `MUTATION_PR_TOKEN`. The token needs
 Contents write, Pull requests write, and Actions read permissions.
 When running in GitHub Actions, provide a PAT or GitHub App token as
