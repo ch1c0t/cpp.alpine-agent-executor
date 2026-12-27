@@ -6,6 +6,7 @@
 #include <string>
 
 struct RunFiles {
+  RunFiles() = default;
   std::filesystem::path directory;
   std::filesystem::path stdout_path;
   std::filesystem::path stderr_path;
