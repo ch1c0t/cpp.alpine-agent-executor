@@ -1,0 +1,21 @@
+name: Lint
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  cpp:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v7
+
+      - name: Install C++ build dependencies
+        run: scripts/ci/install-deps.sh
+
+      - name: Build and verify spec limits
+        run: scripts/ci/lint.sh
