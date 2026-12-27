@@ -1,0 +1,45 @@
+# Mutation pull-request canary
+
+Run one mutation at a time:
+
+```sh
+scripts/check_mutation_pr --list
+scripts/check_mutation_pr protocol-version test/acceptance-hardening
+```
+
+The second argument is the base branch. It must contain the CI workflows
+and acceptance specs used by this repository.
+
+Each invocation creates one temporary branch and one real pull request.
+It waits for the pull-request workflows and requires:
+
+- `build / build` to pass.
+- `cpp` (lint) to pass.
+- `acceptance / rspec` to fail.
+- The failed acceptance log to contain the assertion associated with
+  the selected mutation.
+
+A verified PR is closed and its remote branch deleted. Unexpected
+results leave the PR open for inspection by default. Set
+`MUTATION_KEEP_FAILED_PR=0` to close unexpected PRs as well.
+
+The runner requires Ruby 3.3+, Git, and GitHub CLI (`gh`). Authenticate
+with `gh auth login`, or set `MUTATION_PR_TOKEN`. The token needs
+Contents write, Pull requests write, and Actions read permissions.
+When running in GitHub Actions, provide a PAT or GitHub App token as
+`MUTATION_PR_TOKEN`; the default `GITHUB_TOKEN` makes resulting PR
+workflows approval-required.
+
+The check wait defaults to 40 minutes. Change it with
+`MUTATION_WAIT_SECONDS`. Failure logs are saved in
+`build/mutation-pr-logs/`.
+
+## Mutation cases
+
+| Name | Source | Acceptance spec |
+| --- | --- | --- |
+| `protocol-version` | `src/protocol.cpp` | `protocol_version_spec.rb` |
+| `reserved-environment` | `src/protocol.cpp` | `environment_spec.rb` |
+| `output-events` | `src/process.cpp` | `streams_spec.rb` |
+| `timeout-enforcement` | `src/process.cpp` | `timeout_spec.rb` |
+| `disconnect-process-group` | `src/process.cpp` | `interrupt_spec.rb` |
