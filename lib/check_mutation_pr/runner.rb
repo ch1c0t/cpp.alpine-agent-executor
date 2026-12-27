@@ -45,9 +45,10 @@ module CheckMutationPR
       )
       ci = @github.details(ci_run)
       lint = @github.details(lint_run)
+      acceptance = find_job(ci, "acceptance / rspec")
       results = {
         "build / build" => job_conclusion(ci, "build / build"),
-        "acceptance / rspec" => job_conclusion(ci, "acceptance / rspec"),
+        "acceptance / rspec" => acceptance ? acceptance["conclusion"] : "missing",
         "cpp" => job_conclusion(lint, "cpp")
       }
       expected = {
@@ -57,26 +58,32 @@ module CheckMutationPR
       }
       raise Error, "Unexpected PR checks: #{results.inspect}" unless results == expected
 
-      verify_failure_log(ci_run.fetch("databaseId"))
+      verify_failure_log(acceptance.fetch("databaseId"))
       puts "Build: success; acceptance: expected failure; lint: success"
       puts "CI: #{ci.fetch('url')}"
       puts "Lint: #{lint.fetch('url')}"
     end
 
     def job_conclusion(run, name)
-      job = run.fetch("jobs").find { |item| item["name"] == name }
+      job = find_job(run, name)
       job ? job["conclusion"] : "missing"
     end
 
-    def verify_failure_log(run_id)
+    def find_job(run, name)
+      run.fetch("jobs").find { |item| item["name"] == name }
+    end
+
+    def verify_failure_log(job_id)
       FileUtils.mkdir_p(@log_dir)
       path = File.join(@log_dir, "#{run_tag}-#{@name}.log")
-      output = @github.failure_log(run_id)
+      output = @github.failure_log(job_id)
       File.write(path, output)
       expected = [@mutation[:example], @mutation[:assertion]]
       missing = expected.reject { |text| output.include?(text) }
-      raise Error, "Expected failure details absent: #{missing.join(', ')}" unless
-        missing.empty?
+      unless missing.empty?
+        raise Error, "Expected failure details absent: " \
+          "#{missing.join(', ')}; inspect #{path}"
+      end
 
       puts "Failure log: #{path}"
     end
