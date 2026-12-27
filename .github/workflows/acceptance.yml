@@ -13,6 +13,12 @@ jobs:
       - name: Checkout source
         uses: actions/checkout@v7
 
+      - name: Set up locked Ruby dependencies
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+          bundler-cache: true
+
       - name: Download C++ executable
         uses: actions/download-artifact@v8
         with:
