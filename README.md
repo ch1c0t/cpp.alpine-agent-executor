@@ -82,9 +82,12 @@ Run one real pull-request mutation canary at a time:
 
 ```sh
 scripts/check_mutation_pr --list
+scripts/check_mutation_pr protocol-version
 scripts/check_mutation_pr protocol-version test/acceptance-hardening
 ```
 
-The canary expects the build and lint checks to pass and the acceptance
-check to fail on the selected mutation's assertion. See
+The base branch defaults to `main`. The canary expects build and lint
+to pass and acceptance to fail on the selected mutation's example.
+It requires Ruby 4.1, Git, GitHub CLI, and a token that can create PRs
+and read Actions results. See
 [scripts/check_mutation_pr.md](scripts/check_mutation_pr.md).
