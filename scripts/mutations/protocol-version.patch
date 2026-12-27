@@ -1,6 +1,12 @@
 diff --git a/src/protocol.cpp b/src/protocol.cpp
 --- a/src/protocol.cpp
 +++ b/src/protocol.cpp
-@@ -75,1 +75,1 @@
+@@ -72,7 +72,7 @@
+ }
+ 
+ std::string validate_request(const Request& r) {
 -  if (r.protocol != 1) return "unsupported protocol version: " +
 +  if (false && r.protocol != 1) return "unsupported protocol version: " +
+       std::to_string(r.protocol);
+   if (!safe_id(r.request_id)) {
+     return "request_id must be 1..=128 safe ASCII chars";
