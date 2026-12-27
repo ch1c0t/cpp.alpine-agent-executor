@@ -16,7 +16,7 @@ if ! git check-ref-format --branch "$BASE_BRANCH" >/dev/null 2>&1; then
 fi
 if [[ "${GITHUB_ACTIONS:-}" == "true" &&
       -z "${MUTATION_PR_TOKEN:-}" ]]; then
-  echo "Set MUTATION_PR_TOKEN; GITHUB_TOKEN cannot trigger PR checks." >&2
+  echo "Set MUTATION_PR_TOKEN; GITHUB_TOKEN leaves PR checks awaiting approval." >&2
   exit 2
 fi
 if [[ -n "${MUTATION_PR_TOKEN:-}" ]]; then
