@@ -27,7 +27,7 @@ if [[ "$SPEC" == "spec" ]]; then
   ruby -rjson -e '
     count = JSON.parse(File.read(ARGV.fetch(0)))
       .fetch("summary").fetch("example_count")
-    minimum = Integer(ENV.fetch("SPEC_MIN_EXAMPLES", "23"))
+    minimum = Integer(ENV.fetch("SPEC_MIN_EXAMPLES", "24"))
     abort "only #{count} examples discovered; need #{minimum}" \
       if count < minimum
     puts "Verified #{count} acceptance examples."
