@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+cd "$ROOT"
+
+CURRENT_FILE=""
+BACKUP=""
+restore() {
+  if [[ -n "$CURRENT_FILE" && -f "$BACKUP" ]]; then
+    cp "$BACKUP" "$CURRENT_FILE"
+    cmake --build build --parallel
+    rm -f "$BACKUP"
+    CURRENT_FILE=""
+    BACKUP=""
+  fi
+}
+trap restore EXIT
+
+mutate() {
+  local file="$1" kind="$2" spec="$3"
+  CURRENT_FILE="$file"
+  BACKUP="$(mktemp)"
+  cp "$file" "$BACKUP"
+  python3 - "$file" "$kind" <<'PY'
+import pathlib
+import sys
+
+path = pathlib.Path(sys.argv[1])
+kind = sys.argv[2]
+source = path.read_text()
+changes = {
+    "protocol": [(
+        "if (r.protocol != 1)",
+        "if (false && r.protocol != 1)")],
+    "environment": [("reserved_env(key)", "false")],
+    "output": [(
+        'port.write_all(event.dump() + "\\n");',
+        "(void)event;")],
+    "timeout": [(
+        "if (!child_done && !timed_out &&",
+        "if (false && !timed_out &&")],
+    "disconnect": [(
+        "auto interrupted = [&] {\n"
+        "    kill_and_wait(pid);\n"
+        "    child_done = true;",
+        "auto interrupted = [&] {\n"
+        "    ::kill(pid, SIGKILL);\n"
+        "    child_done = true;")],
+}
+for old, new in changes[kind]:
+    if source.count(old) != 1:
+        raise SystemExit(f"mutation {kind}: expected one match")
+    source = source.replace(old, new, 1)
+path.write_text(source)
+PY
+  cmake --build build --parallel
+  install -m 0755 build/alpine-agent-executor dist/mutant
+  if scripts/ci/run-acceptance.sh dist/mutant "$spec"; then
+    echo "mutation survived: $kind" >&2
+    restore
+    exit 1
+  fi
+  echo "Mutation detected: $kind"
+  restore
+}
+
+scripts/ci/install-deps.sh
+scripts/ci/build.sh
+mutate src/protocol.cpp protocol \
+  spec/acceptance/execution/protocol_version_spec.rb
+mutate src/protocol.cpp environment \
+  spec/acceptance/execution/environment_spec.rb
+mutate src/process.cpp output \
+  spec/acceptance/execution/streams_spec.rb
+mutate src/process.cpp timeout \
+  spec/acceptance/execution/timeout_spec.rb
+mutate src/process.cpp disconnect \
+  spec/acceptance/hotplug/interrupt_spec.rb
