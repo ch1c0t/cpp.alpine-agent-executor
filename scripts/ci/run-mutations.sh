@@ -94,4 +94,4 @@ mutate src/process.cpp timeout \
   "expected one completion exit=124"
 mutate src/process.cpp disconnect \
   spec/acceptance/hotplug/interrupt_spec.rb \
-  "command-finished"
+  "disconnect left a descendant process alive"
