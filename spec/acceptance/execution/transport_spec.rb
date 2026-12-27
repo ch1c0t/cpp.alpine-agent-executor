@@ -12,7 +12,7 @@ RSpec.describe "JSONL request framing" do
         expect { read_event(master, timeout: 0.1) }
           .to raise_error(Timeout::Error)
         master.write(request[12..] + "\n")
-        expect(run_request_frame(master)).to finish_with(exit_code: 0)
+        expect(read_until_finish(master)).to finish_with(exit_code: 0)
       end
     end
   end
