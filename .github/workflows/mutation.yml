@@ -20,4 +20,4 @@ jobs:
           bundler-cache: true
 
       - name: Verify intentional regressions are detected
-        run: scripts/ci/run-mutations.sh
+        run: bash scripts/ci/run-mutations.sh
