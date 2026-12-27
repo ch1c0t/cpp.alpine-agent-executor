@@ -10,6 +10,10 @@ if [[ -z "$BASE_BRANCH" ]]; then
   echo "Usage: scripts/ci/run-mutations.sh BASE_BRANCH" >&2
   exit 2
 fi
+if ! git check-ref-format --branch "$BASE_BRANCH" >/dev/null 2>&1; then
+  echo "Invalid base branch: $BASE_BRANCH" >&2
+  exit 2
+fi
 if [[ "${GITHUB_ACTIONS:-}" == "true" &&
       -z "${MUTATION_PR_TOKEN:-}" ]]; then
   echo "Set MUTATION_PR_TOKEN; GITHUB_TOKEN cannot trigger PR checks." >&2
@@ -38,6 +42,10 @@ BASE_SHA="$(git rev-parse FETCH_HEAD)"
 RUN_TAG="${MUTATION_RUN_ID:-$(date -u +%Y%m%dT%H%M%SZ)-$$}"
 RUN_TAG="${RUN_TAG//[^A-Za-z0-9._-]/-}"
 WAIT_SECONDS="${MUTATION_WAIT_SECONDS:-2400}"
+if [[ ! "$WAIT_SECONDS" =~ ^[0-9]+$ ]]; then
+  echo "MUTATION_WAIT_SECONDS must be an integer." >&2
+  exit 2
+fi
 LOG_DIR="${MUTATION_LOG_DIR:-$ROOT/build/mutation-pr-logs}"
 mkdir -p "$LOG_DIR"
 
@@ -71,10 +79,6 @@ cleanup() {
   exit "$status"
 }
 trap cleanup EXIT
-
-latest_run() {
-  jq -c 'sort_by(.createdAt) | last // empty'
-}
 
 wait_for_pr_workflows() {
   local branch="$1" head_sha="$2"
@@ -117,8 +121,9 @@ wait_for_pr_workflows() {
 job_conclusion() {
   local json="$1" name="$2"
   jq -r --arg name "$name" \
-    '[.jobs[] | select(.name == $name)] | if length == 0 \
-     then "missing" else .[-1].conclusion end' <<<"$json"
+    '[.jobs[] | select(.name == $name)] |
+     if length == 0 then "missing"
+     else .[-1].conclusion end' <<<"$json"
 }
 
 run_mutation_pr() {
@@ -196,7 +201,7 @@ checks must pass. This PR is automatically closed after verification."
     return 1
   fi
 
-  gh run view "$CI_RUN_ID" --repo "$REPO" --log-failed >"$log"
+  gh run view "$CI_RUN_ID" --repo "$REPO" --log-failed >"$log" || true
   if ! grep -Fq -- "$expected" "$log"; then
     cat "$log"
     echo "Acceptance failed without expected assertion: $name" >&2
