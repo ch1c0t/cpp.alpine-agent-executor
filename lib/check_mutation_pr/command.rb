@@ -2,8 +2,9 @@ require "open3"
 
 module CheckMutationPR
   class Command
-    def call(*args, chdir: ROOT)
+    def call(*args, chdir: ROOT, combine_stderr: false)
       output, error, status = Open3.capture3(*args, chdir: chdir)
+      return output + error if combine_stderr && status.success?
       return output if status.success?
 
       raise Error, <<~MESSAGE
