@@ -1,0 +1,23 @@
+name: Mutation checks
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  mutations:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v7
+
+      - name: Set up locked Ruby dependencies
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+          bundler-cache: true
+
+      - name: Verify intentional regressions are detected
+        run: scripts/ci/run-mutations.sh
