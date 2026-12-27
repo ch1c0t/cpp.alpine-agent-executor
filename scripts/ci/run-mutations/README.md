@@ -1,21 +1,45 @@
-# Mutation checks
+# Pull-request mutation checks
 
-Each mutation is a reviewed unified diff. The runner applies one patch,
-rebuilds the C++ executor, and runs its focused acceptance spec.
+The runner creates one real pull request per intentional source mutation.
+It targets the supplied base branch, so that branch must contain the
+acceptance specs and workflows being tested.
 
-| Mutation | Source | Focused spec |
+Run from a checkout of this repository:
+
+```sh
+scripts/ci/run-mutations.sh test/acceptance-hardening
+```
+
+The runner requires Git, GitHub CLI (`gh`), and `jq`. Authenticate
+with `gh auth login`, or provide `MUTATION_PR_TOKEN`.
+
+The token needs repository Contents read/write, Pull requests
+read/write, and Actions read permissions. Do not use the default
+`GITHUB_TOKEN`: GitHub does not start new workflows for events caused
+by that token. In Actions, provide a PAT or GitHub App token as the
+`MUTATION_PR_TOKEN` secret.
+
+For every mutation, the runner creates and pushes a temporary branch,
+opens a pull request, and waits for the real `pull_request` workflows.
+It requires:
+
+- `build / build` to pass.
+- `acceptance / rspec` to fail.
+- `cpp` (lint) to pass.
+- The failed acceptance log to contain the expected assertion.
+
+| Mutation | Focused spec | Expected assertion |
 | --- | --- | --- |
-| Protocol version | `src/protocol.cpp` | `protocol_version_spec.rb` |
-| Reserved environment | `src/protocol.cpp` | `environment_spec.rb` |
-| Output events | `src/process.cpp` | `streams_spec.rb` |
-| Timeout enforcement | `src/process.cpp` | `timeout_spec.rb` |
-| Disconnect cleanup | `src/process.cpp` | `interrupt_spec.rb` |
+| Protocol version | `protocol_version_spec.rb` | rejected request |
+| Reserved environment | `environment_spec.rb` | rejected request |
+| Output events | `streams_spec.rb` | stdout output |
+| Timeout enforcement | `timeout_spec.rb` | completion exit=124 |
+| Disconnect cleanup | `interrupt_spec.rb` | descendant process alive |
 
-A mutation is detected only when its focused spec fails and the failure
-output contains the assertion text declared in `run.sh`.
+PRs that fail in the expected way are closed and their branches deleted.
+An unexpected result leaves its PR open for inspection by default.
+Set `MUTATION_KEEP_FAILED_PR=0` to clean up unexpected PRs too.
 
-The runner restores the original source and rebuilds it after every
-mutation. An exit trap also attempts restoration after interruption.
-
-Focused RSpec output is retained in `build/mutation-logs/`. CI uploads
-these reports as an artifact, including when a mutation check fails.
+GitHub Actions logs are saved locally in `build/mutation-pr-logs/`.
+The check wait defaults to 40 minutes and can be changed with
+`MUTATION_WAIT_SECONDS`.
