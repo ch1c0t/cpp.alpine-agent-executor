@@ -22,5 +22,8 @@ PLATFORMS
 DEPENDENCIES
   rspec (= 3.13.2)
 
+RUBY VERSION
+   ruby 4.1.0p0
+
 BUNDLED WITH
-   2.6.2
+   4.1.0
