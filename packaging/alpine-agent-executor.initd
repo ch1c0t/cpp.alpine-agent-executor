@@ -1,0 +1,20 @@
+#!/sbin/openrc-run
+
+name="Alpine Agent Executor"
+description="Host-controlled virtio-serial command executor"
+command="/usr/sbin/alpine-agent-executor"
+command_args="${alpine_agent_executor_args:-}"
+command_background="yes"
+pidfile="/run/${RC_SVCNAME}.pid"
+output_log="/var/log/alpine-agent-executor/service.log"
+error_log="/var/log/alpine-agent-executor/service.log"
+
+depend() {
+  need localmount
+  after bootmisc
+}
+
+start_pre() {
+  checkpath --directory --mode 0700 /var/log/alpine-agent-executor
+  checkpath --directory --mode 0700 /var/lib/alpine-agent-executor
+}

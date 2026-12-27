@@ -1,0 +1,27 @@
+name: Build
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v7
+
+      - name: Install C++ build dependencies
+        run: scripts/ci/install-deps.sh
+
+      - name: Build C++23 executable
+        run: scripts/ci/build.sh
+
+      - name: Upload executable artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: alpine-agent-executor
+          path: dist/alpine-agent-executor
+          if-no-files-found: error
