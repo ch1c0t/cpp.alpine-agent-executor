@@ -15,30 +15,35 @@ class MutationPR
       source: "src/protocol.cpp",
       patch: "protocol-version.patch",
       spec: "spec/acceptance/execution/protocol_version_spec.rb",
+      example: "rejects unsupported protocol versions",
       assertion: "expected rejected request"
     },
     "reserved-environment" => {
       source: "src/protocol.cpp",
       patch: "reserved-environment.patch",
       spec: "spec/acceptance/execution/environment_spec.rb",
+      example: "rejects LD_PRELOAD overrides",
       assertion: "expected rejected request"
     },
     "output-events" => {
       source: "src/process.cpp",
       patch: "output-events.patch",
       spec: "spec/acceptance/execution/streams_spec.rb",
+      example: "streams output and records completion",
       assertion: "expected stdout output"
     },
     "timeout-enforcement" => {
       source: "src/process.cpp",
       patch: "timeout-enforcement.patch",
       spec: "spec/acceptance/execution/timeout_spec.rb",
+      example: "terminates the process group after its deadline",
       assertion: "expected one completion exit=124"
     },
     "disconnect-process-group" => {
       source: "src/process.cpp",
       patch: "disconnect-process-group.patch",
       spec: "spec/acceptance/hotplug/interrupt_spec.rb",
+      example: "kills a running command and accepts a replacement",
       assertion: "disconnect left a descendant process alive"
     }
   }.freeze
@@ -230,8 +235,10 @@ class MutationPR
     output = capture("gh", "run", "view", run_id.to_s,
                      "--repo", @repo, "--log-failed")
     File.write(path, output)
-    unless output.include?(@mutation[:assertion])
-      raise Error, "Expected assertion absent from acceptance log: #{path}"
+    expected = [@mutation[:example], @mutation[:assertion]]
+    missing = expected.reject { |text| output.include?(text) }
+    unless missing.empty?
+      raise Error, "Expected failure details absent: #{missing.join(', ')}"
     end
     puts "Failure log: #{path}"
   end
