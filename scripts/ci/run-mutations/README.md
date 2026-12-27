@@ -15,8 +15,8 @@ with `gh auth login`, or provide `MUTATION_PR_TOKEN`.
 
 The token needs repository Contents read/write, Pull requests
 read/write, and Actions read permissions. Do not use the default
-`GITHUB_TOKEN`: GitHub does not start new workflows for events caused
-by that token. In Actions, provide a PAT or GitHub App token as the
+`GITHUB_TOKEN`: PR workflows created through that token require approval
+before checks run. In Actions, provide a PAT or GitHub App token as the
 `MUTATION_PR_TOKEN` secret.
 
 For every mutation, the runner creates and pushes a temporary branch,
