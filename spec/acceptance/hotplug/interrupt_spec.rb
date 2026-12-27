@@ -2,7 +2,6 @@ require_relative "../../spec_helper"
 
 RSpec.describe "virtio-serial interruption" do
   include ExecutorHarness
-
   it "kills a running command and accepts a replacement" do
     with_executor do
       first = plug_ready_port(entry: "vport1p1")
