@@ -2,7 +2,10 @@ name: CI
 
 on:
   push:
+    branches-ignore:
+      - 'mutation-canary/**'
   pull_request:
+    types: [opened, synchronize, reopened]
 
 permissions:
   contents: read
@@ -14,3 +17,4 @@ jobs:
   acceptance:
     needs: build
     uses: ./.github/workflows/acceptance.yml
+

@@ -2,12 +2,11 @@ require_relative "../../spec_helper"
 
 RSpec.describe "virtio-serial interruption" do
   include ExecutorHarness
-
   it "kills a running command and accepts a replacement" do
     with_executor do
       first = plug_ready_port(entry: "vport1p1")
       marker = File.join(@directory, "command-finished")
-      command = "sleep 0.5; echo finished > #{marker}"
+      command = "(sleep 0.5; echo finished > #{marker}) & wait"
       send_request(first.first, {
         protocol: 1, request_id: "interrupted-001",
         executable: "/bin/sh", args: ["-c", command],
@@ -23,7 +22,8 @@ RSpec.describe "virtio-serial interruption" do
           request_id: "interrupted-001"), timeout: 3
       )
       sleep 0.6
-      expect(File).not_to exist(marker)
+      expect(File).not_to exist(marker),
+        "disconnect left a descendant process alive"
       with_connected_port(entry: "vport3p1") do |master|
         events = run_request(
           master, id: "after-unplug-001",

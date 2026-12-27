@@ -2,7 +2,10 @@ name: Lint
 
 on:
   push:
+    branches-ignore:
+      - 'mutation-canary/**'
   pull_request:
+    types: [opened, synchronize, reopened]
 
 permissions:
   contents: read
@@ -13,6 +16,11 @@ jobs:
     steps:
       - name: Checkout source
         uses: actions/checkout@v7
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "4.1"
 
       - name: Install C++ build dependencies
         run: scripts/ci/install-deps.sh

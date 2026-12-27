@@ -13,11 +13,7 @@ module ExecutorRequests
     end
   end
 
-  def run_request(master, id:, executable:, args: [], timeout_ms: 3000)
-    send_request(master, {
-      protocol: 1, request_id: id, executable: executable,
-      args: args, timeout_ms: timeout_ms
-    })
+  def read_until_finish(master)
     events = []
     loop do
       event = read_event(master)
@@ -25,5 +21,14 @@ module ExecutorRequests
       break if event["type"] == "command_finished"
     end
     events
+  end
+
+  def run_request(master, id:, executable:, args: [],
+                  timeout_ms: 3000, env: {})
+    send_request(master, {
+      protocol: 1, request_id: id, executable: executable,
+      args: args, env: env, timeout_ms: timeout_ms
+    })
+    read_until_finish(master)
   end
 end

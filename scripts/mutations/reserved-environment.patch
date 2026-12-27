@@ -1,0 +1,12 @@
+diff --git a/src/protocol.cpp b/src/protocol.cpp
+--- a/src/protocol.cpp
++++ b/src/protocol.cpp
+@@ -87,7 +87,7 @@
+   }
+   if (r.cwd && has_nul(r.cwd->string())) return "cwd contains a NUL byte";
+   for (const auto& [key, value] : r.env) {
+-    if (!valid_env_key(key) || reserved_env(key) || has_nul(value)) {
++    if (!valid_env_key(key) || false || has_nul(value)) {
+       return "invalid environment key: \"" + key + "\"";
+     }
+   }

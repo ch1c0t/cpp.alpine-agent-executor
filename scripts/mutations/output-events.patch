@@ -1,0 +1,10 @@
+diff --git a/src/process.cpp b/src/process.cpp
+--- a/src/process.cpp
++++ b/src/process.cpp
+@@ -123,5 +123,5 @@
+     {"request_id", id}, {"stream", stream},
+     {"data_base64", encoded}
+   };
+-  port.write_all(event.dump() + "\n");
++  (void)event;
+ }

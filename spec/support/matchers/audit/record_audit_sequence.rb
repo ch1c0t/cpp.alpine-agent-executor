@@ -4,23 +4,15 @@ RSpec::Matchers.define :record_audit_sequence do |*names,
     @records = records
     selected = records.select do |record|
       details = record["details"] || {}
-      request_id.nil? || details["request_id"] == request_id
+      request_id ? details["request_id"] == request_id :
+        names.include?(record["event"])
     end
-    cursor = 0
-    names.all? do |name|
-      offset = selected[cursor..].index do |record|
-        record["event"] == name
-      end
-      if offset
-        cursor += offset + 1
-        true
-      else
-        false
-      end
-    end
+    actual = selected.map { |record| record["event"] }
+    actual == names
   end
   failure_message do
     actual = @records.map { |record| record["event"] }
-    "expected audit order #{names.inspect}; got #{actual.inspect}"
+    "expected exact audit sequence #{names.inspect}; " \
+      "got #{actual.inspect}"
   end
 end
