@@ -53,9 +53,15 @@ run_mutation() {
     return 1
   fi
 
+  local backup
+  backup="$(mktemp)"
+  if ! cp -- "$source" "$backup"; then
+    rm -f -- "$backup"
+    echo "ERROR: could not back up $source" >&2
+    return 1
+  fi
   CURRENT_FILE="$source"
-  BACKUP="$(mktemp)"
-  cp -- "$source" "$BACKUP"
+  BACKUP="$backup"
 
   git apply --check "$patch"
   git apply "$patch"
