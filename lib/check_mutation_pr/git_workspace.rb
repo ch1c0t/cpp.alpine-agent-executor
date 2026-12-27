@@ -4,7 +4,7 @@ require "tmpdir"
 
 module CheckMutationPR
   class GitWorkspace
-    attr_reader :branch, :head_sha, :base_sha, :remote
+    attr_reader :branch, :head_sha, :base_sha, :base, :remote
 
     def initialize(name, base, mutation, repo, command)
       @name = name
