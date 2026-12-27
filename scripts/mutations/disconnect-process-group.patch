@@ -1,0 +1,9 @@
+diff --git a/src/process.cpp b/src/process.cpp
+--- a/src/process.cpp
++++ b/src/process.cpp
+@@ -174,3 +174,4 @@
+   auto interrupted = [&] {
+-    kill_and_wait(pid);
++    ::kill(pid, SIGKILL);
++    while (::waitpid(pid, &status, 0) < 0 && errno == EINTR) {}
+     child_done = true;
