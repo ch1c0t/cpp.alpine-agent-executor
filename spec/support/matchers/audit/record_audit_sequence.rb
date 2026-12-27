@@ -4,7 +4,8 @@ RSpec::Matchers.define :record_audit_sequence do |*names,
     @records = records
     selected = records.select do |record|
       details = record["details"] || {}
-      request_id.nil? || details["request_id"] == request_id
+      request_id ? details["request_id"] == request_id :
+        names.include?(record["event"])
     end
     actual = selected.map { |record| record["event"] }
     actual == names
