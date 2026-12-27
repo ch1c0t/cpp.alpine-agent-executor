@@ -7,7 +7,7 @@ RSpec.describe "virtio-serial interruption" do
     with_executor do
       first = plug_ready_port(entry: "vport1p1")
       marker = File.join(@directory, "command-finished")
-      command = "sleep 0.5; echo finished > #{marker}"
+      command = "(sleep 0.5; echo finished > #{marker}) & wait"
       send_request(first.first, {
         protocol: 1, request_id: "interrupted-001",
         executable: "/bin/sh", args: ["-c", command],
