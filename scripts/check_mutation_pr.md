@@ -4,14 +4,16 @@ Run one mutation at a time:
 
 ```sh
 scripts/check_mutation_pr --list
+scripts/check_mutation_pr protocol-version
 scripts/check_mutation_pr protocol-version test/acceptance-hardening
 ```
 
-The second argument is the base branch. It must contain the CI workflows
-and acceptance specs used by this repository.
+The base branch is optional and defaults to `main`. Passing an explicit
+base branch is useful when testing a workflow or spec change before it
+reaches `main`.
 
-Each invocation creates one temporary branch and one real pull request.
-It waits for the pull-request workflows and requires:
+Each invocation opens exactly one temporary pull request for the
+selected mutation. It waits for the pull-request workflows and requires:
 
 - `build / build` to pass.
 - `cpp` (lint) to pass.
@@ -23,7 +25,7 @@ A verified PR is closed and its remote branch deleted. Unexpected
 results leave the PR open for inspection by default. Set
 `MUTATION_KEEP_FAILED_PR=0` to close unexpected PRs as well.
 
-The runner requires Ruby 3.3+, Git, and GitHub CLI (`gh`). Authenticate
+The runner requires Ruby 4.1+, Git, and GitHub CLI (`gh`). Authenticate
 with `gh auth login`, or set `MUTATION_PR_TOKEN`. The token needs
 Contents write, Pull requests write, and Actions read permissions.
 When running in GitHub Actions, provide a PAT or GitHub App token as
