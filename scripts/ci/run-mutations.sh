@@ -18,7 +18,8 @@ restore() {
 trap restore EXIT
 
 mutate() {
-  local file="$1" kind="$2" spec="$3"
+  local file="$1" kind="$2" spec="$3" expected="$4"
+  local log
   CURRENT_FILE="$file"
   BACKUP="$(mktemp)"
   cp "$file" "$BACKUP"
@@ -57,24 +58,40 @@ path.write_text(source)
 PY
   cmake --build build --parallel
   install -m 0755 build/alpine-agent-executor dist/mutant
-  if scripts/ci/run-acceptance.sh dist/mutant "$spec"; then
+  log="$(mktemp)"
+  if bash scripts/ci/run-acceptance.sh dist/mutant "$spec" >"$log" 2>&1; then
+    cat "$log"
     echo "mutation survived: $kind" >&2
+    rm -f "$log"
+    restore
+    exit 1
+  fi
+  if ! grep -Fq "$expected" "$log"; then
+    cat "$log"
+    echo "mutation caused an unrelated failure: $kind" >&2
+    rm -f "$log"
     restore
     exit 1
   fi
   echo "Mutation detected: $kind"
+  rm -f "$log"
   restore
 }
 
-scripts/ci/install-deps.sh
-scripts/ci/build.sh
+bash scripts/ci/install-deps.sh
+bash scripts/ci/build.sh
 mutate src/protocol.cpp protocol \
-  spec/acceptance/execution/protocol_version_spec.rb
+  spec/acceptance/execution/protocol_version_spec.rb \
+  "expected rejected request"
 mutate src/protocol.cpp environment \
-  spec/acceptance/execution/environment_spec.rb
+  spec/acceptance/execution/environment_spec.rb \
+  "expected rejected request"
 mutate src/process.cpp output \
-  spec/acceptance/execution/streams_spec.rb
+  spec/acceptance/execution/streams_spec.rb \
+  "expected stdout output"
 mutate src/process.cpp timeout \
-  spec/acceptance/execution/timeout_spec.rb
+  spec/acceptance/execution/timeout_spec.rb \
+  "expected one completion exit=124"
 mutate src/process.cpp disconnect \
-  spec/acceptance/hotplug/interrupt_spec.rb
+  spec/acceptance/hotplug/interrupt_spec.rb \
+  "command-finished"
