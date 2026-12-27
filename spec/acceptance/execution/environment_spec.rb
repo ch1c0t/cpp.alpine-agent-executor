@@ -12,20 +12,20 @@ RSpec.describe "environment validation" do
             executable: "/bin/true", env: {key => "blocked"}
           })
           expect(read_event(master)).to reject_request(
-            detail: "environment", request_id: "unsafe-env"
-          )
+            detail: "environment", request_id: "unsafe-env")
           expect(Dir.children(@runs)).to be_empty
         end
       end
     end
   end
 
-  it "passes an allowed environment variable to the child" do
+  it "passes allowed environment variables to commands" do
     with_executor do
       with_connected_port do |master|
         events = run_request(master, id: "safe-env",
-          executable: "/usr/bin/printenv",
-          args: ["AGENT_TEST"], env: {"AGENT_TEST" => "allowed"})
+          executable: "/bin/sh",
+          args: ["-c", "printf '%s\\n' \"$AGENT_TEST\""],
+          env: {"AGENT_TEST" => "allowed"})
         expect(events).to emit_output(
           stream: "stdout", data: "allowed\n", request_id: "safe-env")
         expect(events).to finish_with(exit_code: 0)
