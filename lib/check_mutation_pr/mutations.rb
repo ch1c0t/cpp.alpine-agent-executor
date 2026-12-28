@@ -18,8 +18,28 @@ module CheckMutationPR
       source: "src/process.cpp",
       patch: "output-events.patch",
       spec: "spec/acceptance/execution/streams_spec.rb",
-      example: "streams output and records completion",
-      assertion: "expected stdout output"
+      expected_failures: [
+        {
+          example: "passes allowed environment variables to commands",
+          assertion: "expected stdout output"
+        },
+        {
+          example: "does not interpret shell metacharacters",
+          assertion: "expected stdout output"
+        },
+        {
+          example: "captures stderr separately",
+          assertion: "expected stderr output"
+        },
+        {
+          example: "streams output larger than one read buffer",
+          assertion: "expected stdout output"
+        },
+        {
+          example: "streams output and records completion",
+          assertion: "expected stdout output"
+        }
+      ]
     },
     "timeout-enforcement" => {
       source: "src/process.cpp",
