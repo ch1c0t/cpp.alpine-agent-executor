@@ -13,13 +13,16 @@ base branch is useful when testing a workflow or spec change before it
 reaches `main`.
 
 Each invocation opens exactly one temporary pull request for the
-selected mutation. It waits for the pull-request workflows and requires:
+selected mutation. It waits for the pull-request CI and requires:
 
 - `build / build` to pass.
-- `cpp` (lint) to pass.
 - `acceptance / rspec` to fail.
 - The failed acceptance log to contain both the selected example name
   and its expected assertion message.
+
+The build workflow also verifies the acceptance spec file limits.
+The selected mutation patch is checked when the temporary worktree is
+prepared; no separate lint workflow is needed.
 
 A verified PR is closed and its remote branch deleted. Unexpected
 results leave the PR open for inspection by default. Set
