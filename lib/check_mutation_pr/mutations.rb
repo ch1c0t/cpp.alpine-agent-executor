@@ -11,8 +11,32 @@ module CheckMutationPR
       source: "src/protocol.cpp",
       patch: "reserved-environment.patch",
       spec: "spec/acceptance/execution/environment_spec.rb",
-      example: "rejects LD_PRELOAD overrides",
-      assertion: "expected rejected request"
+      expected_failures: [
+        {
+          example: "rejects LD_PRELOAD overrides",
+          assertion: "expected rejected request"
+        },
+        {
+          example: "rejects LD_LIBRARY_PATH overrides",
+          assertion: "expected rejected request"
+        },
+        {
+          example: "rejects PATH overrides",
+          assertion: "expected rejected request"
+        },
+        {
+          example: "rejects IFS overrides",
+          assertion: "expected rejected request"
+        },
+        {
+          example: "rejects ENV overrides",
+          assertion: "expected rejected request"
+        },
+        {
+          example: "rejects BASH_ENV overrides",
+          assertion: "expected rejected request"
+        }
+      ]
     },
     "output-events" => {
       source: "src/process.cpp",
