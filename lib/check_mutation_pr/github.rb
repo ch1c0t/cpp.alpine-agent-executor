@@ -31,12 +31,14 @@ module CheckMutationPR
 
         Source: `#{mutation[:source]}`
         Targeted acceptance spec: `#{mutation[:spec]}`
-        Expected example: `#{mutation[:example]}`
-        Expected assertion: `#{mutation[:assertion]}`
+        Expected failures:
+        #{expected_failures(mutation).map { |item|
+          "- `#{item[:example]}`: `#{item[:assertion]}`"
+        }.join("\n")}
 
-        The build must pass. Acceptance must fail on the expected
-        example and assertion. This temporary PR is closed after
-        successful verification.
+        The build must pass. Acceptance must fail on exactly these
+        examples and assertions, with no additional failures.
+        This temporary PR is closed after successful verification.
       BODY
       output = @command.call(
         "gh", "pr", "create", "--repo", @repo,
@@ -86,6 +88,12 @@ module CheckMutationPR
     end
 
     private
+
+    def expected_failures(mutation)
+      mutation.fetch(:expected_failures) do
+        [{example: mutation[:example], assertion: mutation[:assertion]}]
+      end
+    end
 
     def repository_name
       @command.call("gh", "repo", "view", "--json", "nameWithOwner",
