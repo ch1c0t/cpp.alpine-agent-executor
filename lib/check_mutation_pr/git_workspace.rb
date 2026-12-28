@@ -58,7 +58,6 @@ module CheckMutationPR
     def verify_base_files
       paths = [
         ".github/workflows/ci.yml",
-        ".github/workflows/lint.yml",
         @mutation[:spec]
       ]
       paths.each do |path|
