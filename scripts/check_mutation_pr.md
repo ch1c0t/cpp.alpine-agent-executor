@@ -17,9 +17,13 @@ selected mutation. It waits for the pull-request CI and requires:
 
 - `build / build` to pass.
 - `acceptance / rspec` to fail.
-- The uploaded RSpec JSON report to contain exactly one failed example.
-- Its full description must match the selected example, and its
-  exception message must contain the expected assertion.
+- The uploaded RSpec JSON report to contain exactly the expected set
+  of failed examples and assertions.
+- No additional failed examples or errors outside examples.
+
+A mutation may affect more than one acceptance example. The expected
+failure set is declared explicitly for each mutation, so both missing
+and unexpected failures make verification fail.
 
 The build workflow also verifies the acceptance spec file limits.
 The selected mutation patch is checked when the temporary worktree is
