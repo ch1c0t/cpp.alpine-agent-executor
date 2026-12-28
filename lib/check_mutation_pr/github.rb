@@ -77,16 +77,11 @@ module CheckMutationPR
       ))
     end
 
-    def failure_log(run_id, job_id)
-      output = @command.call(
-        "gh", "run", "view", "--job", job_id.to_s,
-        "--repo", @repo, "--log", combine_stderr: true
-      )
-      return output unless output.strip.empty?
-
+    def download_acceptance_report(run_id, directory)
       @command.call(
-        "gh", "run", "view", run_id.to_s,
-        "--repo", @repo, "--log-failed", combine_stderr: true
+        "gh", "run", "download", run_id.to_s,
+        "--repo", @repo, "--name", "rspec-report",
+        "--dir", directory
       )
     end
 
