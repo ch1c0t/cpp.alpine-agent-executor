@@ -83,26 +83,44 @@ module CheckMutationPR
       summary = report.fetch("summary")
       examples = report.fetch("examples")
       failures = examples.select { |item| item["status"] == "failed" }
+      expected = expected_failures
       errors = summary.fetch("errors_outside_of_examples_count", 0)
-      unless summary.fetch("failure_count") == 1 &&
-             failures.one? && errors.zero?
-        raise Error, "Expected exactly one RSpec failure: " \
+      unless summary.fetch("failure_count") == expected.length &&
+             failures.length == expected.length && errors.zero?
+        raise Error, "Expected #{expected.length} RSpec failures: " \
           "#{summary.inspect}; inspect #{path}"
       end
 
-      failure = failures.first
-      description = failure.fetch("full_description", "")
-      message = failure.dig("exception", "message").to_s
-      unless description.end_with?(@mutation[:example])
-        raise Error, "Unexpected failed example: #{description.inspect}"
-      end
-      unless message.include?(@mutation[:assertion])
-        raise Error, "Expected assertion absent from #{message.inspect}"
-      end
-
+      verify_expected_failures(failures, expected, path)
       puts "RSpec report: #{path}"
     rescue JSON::ParserError, KeyError => error
       raise Error, "Invalid RSpec JSON report #{path}: #{error.message}"
+    end
+
+    def expected_failures
+      @mutation.fetch(:expected_failures) do
+        [{example: @mutation[:example], assertion: @mutation[:assertion]}]
+      end
+    end
+
+    def verify_expected_failures(failures, expected, path)
+      remaining = failures.dup
+      expected.each do |item|
+        index = remaining.index do |failure|
+          description = failure.fetch("full_description", "")
+          message = failure.dig("exception", "message").to_s
+          description.end_with?(item.fetch(:example)) &&
+            message.include?(item.fetch(:assertion))
+        end
+        unless index
+          raise Error, "Expected failure absent: #{item.inspect}; inspect #{path}"
+        end
+        remaining.delete_at(index)
+      end
+      return if remaining.empty?
+
+      unexpected = remaining.map { |item| item["full_description"] }
+      raise Error, "Unexpected RSpec failures: #{unexpected.inspect}; inspect #{path}"
     end
 
     def run_tag
