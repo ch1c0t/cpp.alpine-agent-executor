@@ -123,7 +123,7 @@ void send_chunk(Port& port, RunFiles& files, const std::string& id,
     {"request_id", id}, {"stream", stream},
     {"data_base64", encoded}
   };
-  port.write_all(event.dump() + "\n");
+  (void)event;
 }
 bool drain(int& fd, const std::string& stream, Port& port,
            RunFiles& files, const std::string& id) {
