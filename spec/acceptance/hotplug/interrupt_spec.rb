@@ -6,21 +6,21 @@ RSpec.describe "virtio-serial interruption" do
     with_executor do
       first = plug_ready_port(entry: "vport1p1")
       marker = File.join(@directory, "command-finished")
-      command = "(sleep 0.5; echo finished > #{marker}) & wait"
+      ready = File.join(@directory, "descendant-ready")
+      command = "(touch #{ready}; sleep 0.5; " \
+        "echo finished > #{marker}) & wait"
       send_request(first.first, {
         protocol: 1, request_id: "interrupted-001",
         executable: "/bin/sh", args: ["-c", command],
-        timeout_ms: 5000
-      })
+        timeout_ms: 5000})
       expect(read_event(first.first)).to include(
-        "type" => "command_started",
-        "request_id" => "interrupted-001"
-      )
+        "type" => "command_started", "request_id" => "interrupted-001")
+      expect { File.exist?(ready) }.to eventually(
+        be(true), timeout: 3)
       unplug_port(*first)
       expect { audit_events }.to eventually(
         record_event("process_interrupted",
-          request_id: "interrupted-001"), timeout: 3
-      )
+          request_id: "interrupted-001"), timeout: 3)
       sleep 0.6
       expect(File).not_to exist(marker),
         "disconnect left a descendant process alive"
