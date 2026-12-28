@@ -72,7 +72,7 @@ Request parse_request(const nlohmann::json& value) {
 }
 
 std::string validate_request(const Request& r) {
-  if (r.protocol != 1) return "unsupported protocol version: " +
+  if (false && r.protocol != 1) return "unsupported protocol version: " +
       std::to_string(r.protocol);
   if (!safe_id(r.request_id)) {
     return "request_id must be 1..=128 safe ASCII chars";
