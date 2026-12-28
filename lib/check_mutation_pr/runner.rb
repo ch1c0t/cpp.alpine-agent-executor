@@ -55,7 +55,7 @@ module CheckMutationPR
       }
       raise Error, "Unexpected PR checks: #{results.inspect}" unless results == expected
 
-      verify_failure_log(acceptance.fetch("databaseId"))
+      verify_acceptance_report(ci_run.fetch("databaseId"))
       puts "Build: success; acceptance: expected failure"
       puts "CI: #{ci.fetch('url')}"
     end
@@ -69,19 +69,40 @@ module CheckMutationPR
       run.fetch("jobs").find { |item| item["name"] == name }
     end
 
-    def verify_failure_log(job_id)
-      FileUtils.mkdir_p(@log_dir)
-      path = File.join(@log_dir, "#{run_tag}-#{@name}.log")
-      output = @github.failure_log(job_id)
-      File.write(path, output)
-      expected = [@mutation[:example], @mutation[:assertion]]
-      missing = expected.reject { |text| output.include?(text) }
-      unless missing.empty?
-        raise Error, "Expected failure details absent: " \
-          "#{missing.join(', ')}; inspect #{path}"
+    def verify_acceptance_report(run_id)
+      directory = File.join(@log_dir, "#{run_tag}-#{@name}")
+      FileUtils.rm_rf(directory)
+      FileUtils.mkdir_p(directory)
+      @github.download_acceptance_report(run_id, directory)
+      path = File.join(directory, "rspec-report.json")
+      unless File.file?(path) && File.size(path).positive?
+        raise Error, "Missing RSpec JSON report: #{path}"
       end
 
-      puts "Failure log: #{path}"
+      report = JSON.parse(File.read(path))
+      summary = report.fetch("summary")
+      examples = report.fetch("examples")
+      failures = examples.select { |item| item["status"] == "failed" }
+      errors = summary.fetch("errors_outside_of_examples_count", 0)
+      unless summary.fetch("failure_count") == 1 &&
+             failures.one? && errors.zero?
+        raise Error, "Expected exactly one RSpec failure: " \
+          "#{summary.inspect}; inspect #{path}"
+      end
+
+      failure = failures.first
+      description = failure.fetch("full_description", "")
+      message = failure.dig("exception", "message").to_s
+      unless description.end_with?(@mutation[:example])
+        raise Error, "Unexpected failed example: #{description.inspect}"
+      end
+      unless message.include?(@mutation[:assertion])
+        raise Error, "Expected assertion absent from #{message.inspect}"
+      end
+
+      puts "RSpec report: #{path}"
+    rescue JSON::ParserError, KeyError => error
+      raise Error, "Invalid RSpec JSON report #{path}: #{error.message}"
     end
 
     def run_tag

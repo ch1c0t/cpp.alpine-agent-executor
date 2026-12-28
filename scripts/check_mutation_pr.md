@@ -17,8 +17,9 @@ selected mutation. It waits for the pull-request CI and requires:
 
 - `build / build` to pass.
 - `acceptance / rspec` to fail.
-- The failed acceptance log to contain both the selected example name
-  and its expected assertion message.
+- The uploaded RSpec JSON report to contain exactly one failed example.
+- Its full description must match the selected example, and its
+  exception message must contain the expected assertion.
 
 The build workflow also verifies the acceptance spec file limits.
 The selected mutation patch is checked when the temporary worktree is
@@ -36,7 +37,7 @@ When running in GitHub Actions, provide a PAT or GitHub App token as
 workflows approval-required.
 
 The check wait defaults to 40 minutes. Change it with
-`MUTATION_WAIT_SECONDS`. Failure logs are saved in
+`MUTATION_WAIT_SECONDS`. Downloaded RSpec reports are saved in
 `build/mutation-pr-logs/`.
 
 ## Mutation cases

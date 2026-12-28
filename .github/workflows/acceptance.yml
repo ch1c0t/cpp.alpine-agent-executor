@@ -27,3 +27,12 @@ jobs:
 
       - name: Run shared acceptance suite
         run: scripts/ci/run-acceptance.sh artifact/alpine-agent-executor
+
+      - name: Upload RSpec JSON report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: rspec-report
+          path: build/rspec-report.json
+          if-no-files-found: warn
+          retention-days: 7
