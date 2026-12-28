@@ -172,7 +172,8 @@ ProcessResult run_process(Port& port, const Request& request,
   bool interrupted_recorded = false;
   int status = 0;
   auto interrupted = [&] {
-    kill_and_wait(pid);
+    ::kill(pid, SIGKILL);
+    while (::waitpid(pid, &status, 0) < 0 && errno == EINTR) {}
     child_done = true;
     close_fd(out[0]); close_fd(err[0]);
     record_interrupted(audit, id, pid);
