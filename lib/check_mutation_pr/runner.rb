@@ -55,7 +55,9 @@ module CheckMutationPR
       }
       raise Error, "Unexpected PR checks: #{results.inspect}" unless results == expected
 
-      verify_failure_log(acceptance.fetch("databaseId"))
+      verify_failure_log(
+        ci_run.fetch("databaseId"), acceptance.fetch("databaseId")
+      )
       puts "Build: success; acceptance: expected failure"
       puts "CI: #{ci.fetch('url')}"
     end
@@ -69,10 +71,12 @@ module CheckMutationPR
       run.fetch("jobs").find { |item| item["name"] == name }
     end
 
-    def verify_failure_log(job_id)
+    def verify_failure_log(run_id, job_id)
       FileUtils.mkdir_p(@log_dir)
       path = File.join(@log_dir, "#{run_tag}-#{@name}.log")
-      output = @github.failure_log(job_id)
+      output = @github.failure_log(run_id, job_id)
+      raise Error, "GitHub returned an empty acceptance failure log" \
+        if output.strip.empty?
       File.write(path, output)
       expected = [@mutation[:example], @mutation[:assertion]]
       missing = expected.reject { |text| output.include?(text) }
