@@ -86,8 +86,8 @@ scripts/check_mutation_pr protocol-version
 scripts/check_mutation_pr protocol-version test/acceptance-hardening
 ```
 
-The base branch defaults to `main`. The canary expects build and lint
-to pass and acceptance to fail on the selected mutation's example.
+The base branch defaults to `main`. The canary expects the build to
+pass and acceptance to fail on the selected mutation's example.
 It requires Ruby 4.1, Git, GitHub CLI, and a token that can create PRs
 and read Actions results. See
 [scripts/check_mutation_pr.md](scripts/check_mutation_pr.md).

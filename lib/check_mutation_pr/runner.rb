@@ -40,28 +40,24 @@ module CheckMutationPR
     end
 
     def verify_checks
-      ci_run, lint_run = @github.wait_for_workflows(
+      ci_run = @github.wait_for_ci(
         @workspace.branch, @workspace.head_sha, @wait_seconds
       )
       ci = @github.details(ci_run)
-      lint = @github.details(lint_run)
       acceptance = find_job(ci, "acceptance / rspec")
       results = {
         "build / build" => job_conclusion(ci, "build / build"),
-        "acceptance / rspec" => acceptance ? acceptance["conclusion"] : "missing",
-        "cpp" => job_conclusion(lint, "cpp")
+        "acceptance / rspec" => acceptance ? acceptance["conclusion"] : "missing"
       }
       expected = {
         "build / build" => "success",
-        "acceptance / rspec" => "failure",
-        "cpp" => "success"
+        "acceptance / rspec" => "failure"
       }
       raise Error, "Unexpected PR checks: #{results.inspect}" unless results == expected
 
       verify_failure_log(acceptance.fetch("databaseId"))
-      puts "Build: success; acceptance: expected failure; lint: success"
+      puts "Build: success; acceptance: expected failure"
       puts "CI: #{ci.fetch('url')}"
-      puts "Lint: #{lint.fetch('url')}"
     end
 
     def job_conclusion(run, name)

@@ -34,9 +34,9 @@ module CheckMutationPR
         Expected example: `#{mutation[:example]}`
         Expected assertion: `#{mutation[:assertion]}`
 
-        The build and lint checks must pass. Acceptance must fail on
-        the expected example and assertion. This temporary PR is closed
-        after successful verification.
+        The build must pass. Acceptance must fail on the expected
+        example and assertion. This temporary PR is closed after
+        successful verification.
       BODY
       output = @command.call(
         "gh", "pr", "create", "--repo", @repo,
@@ -57,15 +57,14 @@ module CheckMutationPR
                     "--delete-branch")
     end
 
-    def wait_for_workflows(branch, head_sha, seconds)
+    def wait_for_ci(branch, head_sha, seconds)
       deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + seconds
       loop do
-        ci = find_run(branch, head_sha, "ci.yml")
-        lint = find_run(branch, head_sha, "lint.yml")
-        return [ci, lint] if completed?(ci) && completed?(lint)
+        ci = find_ci_run(branch, head_sha)
+        return ci if completed?(ci)
 
         if Process.clock_gettime(Process::CLOCK_MONOTONIC) >= deadline
-          raise Error, "Timed out waiting for pull-request checks"
+          raise Error, "Timed out waiting for pull-request CI"
         end
         sleep 10
       end
@@ -92,11 +91,11 @@ module CheckMutationPR
                     "--jq", ".nameWithOwner").strip
     end
 
-    def find_run(branch, head_sha, workflow)
+    def find_ci_run(branch, head_sha)
       json = @command.call(
         "gh", "run", "list", "--repo", @repo,
         "--branch", branch, "--event", "pull_request",
-        "--workflow", workflow,
+        "--workflow", "ci.yml",
         "--json", "databaseId,headSha,status,createdAt", "--limit", "20"
       )
       runs = JSON.parse(json)
