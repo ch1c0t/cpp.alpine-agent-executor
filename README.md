@@ -73,25 +73,23 @@ The append-only audit log records request acceptance, process lifecycle,
 completion, and port connections/disconnections.
 
 See [docs/PROTOCOL.md](docs/PROTOCOL.md) for the wire protocol.
-The canonical black-box acceptance suite is maintained in
-[ch1c0t/alpine-agent-executor.acceptance](https://github.com/ch1c0t/alpine-agent-executor.acceptance).
-It runs against the built executable through `ALPINE_AGENT_EXECUTOR`.
 
 ## Acceptance suite
 
-CI calls the shared acceptance repository's reusable workflow after the
-C++ executable is built. The workflow and suite checkout are both pinned
-to the same immutable suite commit in `.github/workflows/ci.yml`.
-The shared workflow downloads the executable artifact from the caller's
-run and uploads the `rspec-report` artifact consumed by mutation-canary.
+The cross-implementation black-box suite lives in
+[ch1c0t/alpine-agent-executor.acceptance](https://github.com/ch1c0t/alpine-agent-executor.acceptance).
+CI runs it against the built executable after the C++ build job. It owns
+the behavior contract shared with other executor implementations and
+uploads the `rspec-report` artifact consumed by mutation-canary.
 
-Acceptance tests belong in the shared repository when they describe
-externally observable behavior required of every implementation.
-Implementation-specific tests, including mutation-manifest validation,
-remain in this repository.
+## Project RSpec suite
 
-The local manifest specs run as a separate CI job and do not depend on
-the executor binary.
+The separate reusable workflow in `.github/workflows/rspec.yml` tests
+C++-repository contracts without launching the built executable. It checks
+CMake source registration and compiler settings, version consistency,
+OpenRC packaging paths and defaults, and mutation patch boundaries and
+expected outcomes. Its `project-rspec-report` artifact is kept separate
+from the shared acceptance report.
 
 ## Mutation PR checks
 
@@ -111,9 +109,9 @@ mutation-canary --base test/acceptance-hardening protocol-version
 The project-specific mutation patches and expected RSpec failure sets live
 in [.mutation-canary.yml](.mutation-canary.yml). The CLI creates a temporary
 pull request, waits for CI on the exact mutation commit, requires the build
-to pass and acceptance to fail on exactly the declared examples and
-assertions, then closes a verified PR and deletes its branch. Unexpected
-results are left open for inspection by default.
+and project RSpec jobs to pass and acceptance to fail on exactly the
+declared examples and assertions, then closes a verified PR and deletes
+its branch. Unexpected results are left open for inspection by default.
 
 The compatibility command `scripts/check_mutation_pr` forwards to
 `mutation-canary` and also accepts the former positional base-branch
