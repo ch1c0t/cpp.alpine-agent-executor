@@ -1,20 +1,22 @@
-require_relative "../lib/check_mutation_pr"
+require "yaml"
 
 RSpec.describe "reserved environment mutation" do
   it "expects every reserved variable rejection" do
-    names = CheckMutationPR::MUTATIONS.fetch(
-      "reserved-environment"
-    ).fetch(:expected_failures).map do |item|
-      item.fetch(:example)
+    path = File.expand_path("../.mutation-canary.yml", __dir__)
+    config = YAML.safe_load_file(path)
+    mutation = config.fetch("mutations").find do |item|
+      item.fetch("name") == "reserved-environment"
     end
-    expected = [
+    names = mutation.fetch("expected_failures").map do |item|
+      item.fetch("example")
+    end
+    expect(names).to eq([
       "rejects LD_PRELOAD overrides",
       "rejects LD_LIBRARY_PATH overrides",
       "rejects PATH overrides",
       "rejects IFS overrides",
       "rejects ENV overrides",
       "rejects BASH_ENV overrides"
-    ]
-    expect(names).to eq(expected)
+    ])
   end
 end

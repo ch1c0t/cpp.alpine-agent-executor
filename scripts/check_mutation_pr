@@ -1,5 +1,13 @@
-#!/usr/bin/env ruby
+#!/usr/bin/env sh
+set -eu
 
-require_relative "../lib/check_mutation_pr"
+if ! command -v mutation-canary >/dev/null 2>&1; then
+  echo "mutation-canary is not on PATH; see the project README." >&2
+  exit 127
+fi
 
-exit CheckMutationPR::CLI.run(ARGV)
+if [ "$#" -eq 2 ] && [ "${1#-}" = "$1" ]; then
+  exec mutation-canary --base "$2" "$1"
+fi
+
+exec mutation-canary "$@"

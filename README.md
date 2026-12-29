@@ -15,19 +15,19 @@ the port after hotplug.
 
 On Debian or Ubuntu:
 
-```sh
+~~~sh
 sudo apt-get install build-essential cmake libssl-dev nlohmann-json3-dev
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --parallel
-```
+~~~
 
 On Alpine:
 
-```sh
+~~~sh
 apk add build-base cmake openssl-dev nlohmann-json
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --parallel
-```
+~~~
 
 The result is `build/alpine-agent-executor`. The project requires a
 C++23 compiler and OpenSSL's Crypto library.
@@ -36,10 +36,10 @@ C++23 compiler and OpenSSL's Crypto library.
 
 Add a dedicated port alongside the existing QEMU Guest Agent port:
 
-```sh
+~~~sh
 -chardev socket,id=agent_exec,path=/run/alpine.agent/exec.sock,server=on,wait=off
 -device virtserialport,chardev=agent_exec,name=org.alpine.agent.exec.0
-```
+~~~
 
 QEMU owns the host-side listening socket. The executor opens the guest-side
 virtio character device. Keep QGA on its existing port. Restrict access to
@@ -48,7 +48,7 @@ guest identity.
 
 ## Run in the guest
 
-```sh
+~~~sh
 sudo install -m 0755 build/alpine-agent-executor \
   /usr/sbin/alpine-agent-executor
 sudo install -m 0755 packaging/alpine-agent-executor.initd \
@@ -57,7 +57,7 @@ sudo install -m 0644 packaging/alpine-agent-executor.confd \
   /etc/conf.d/alpine-agent-executor
 sudo rc-update add alpine-agent-executor default
 sudo rc-service alpine-agent-executor start
-```
+~~~
 
 The service starts before the device exists and waits for it to appear.
 It processes one request at a time. Commands are invoked directly with
@@ -78,16 +78,31 @@ runs against the built C++ executable through `ALPINE_AGENT_EXECUTOR`.
 
 ## Mutation PR checks
 
-Run one real pull-request mutation canary at a time:
+Mutation canaries use the standalone
+[mutation-canary](https://github.com/ch1c0t/mutation-canary) CLI.
+Install it on `$PATH` by following its
+[installation instructions](https://github.com/ch1c0t/mutation-canary#install-the-command).
 
-```sh
-scripts/check_mutation_pr --list
-scripts/check_mutation_pr protocol-version
-scripts/check_mutation_pr protocol-version test/acceptance-hardening
-```
+From this repository, run one canary at a time:
 
-The base branch defaults to `main`. The canary expects the build to
-pass and acceptance to fail on the selected mutation's example.
-It requires Ruby 4.1, Git, GitHub CLI, and a token that can create PRs
-and read Actions results. See
-[scripts/check_mutation_pr.md](scripts/check_mutation_pr.md).
+~~~sh
+mutation-canary --list
+mutation-canary protocol-version
+mutation-canary --base test/acceptance-hardening protocol-version
+~~~
+
+The project-specific mutation patches and expected RSpec failure sets live
+in [.mutation-canary.yml](.mutation-canary.yml). The CLI creates a temporary
+pull request, waits for CI on the exact mutation commit, requires the build
+to pass and acceptance to fail on exactly the declared examples and
+assertions, then closes a verified PR and deletes its branch. Unexpected
+results are left open for inspection by default.
+
+The compatibility command `scripts/check_mutation_pr` forwards to
+`mutation-canary` and also accepts the former positional base-branch
+argument. The standalone CLI is preferred.
+
+The tool requires Ruby 4.1, Git, and GitHub CLI. Authenticate locally with
+`gh auth login`. See
+[`scripts/check_mutation_pr.md`](scripts/check_mutation_pr.md) for
+the target-project setup and expected CI behavior.
