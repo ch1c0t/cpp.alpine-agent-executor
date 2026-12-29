@@ -3,7 +3,7 @@
 This repository uses the standalone
 [mutation-canary](https://github.com/ch1c0t/mutation-canary) CLI.
 Install it on `$PATH` using the
-[upstream instructions](https://github.com/ch1c0t/mutation-canary#install-the-command-on-path).
+[upstream instructions](https://github.com/ch1c0t/mutation-canary#install-the-command).
 
 Run one mutation at a time:
 
