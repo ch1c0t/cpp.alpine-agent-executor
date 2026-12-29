@@ -188,7 +188,7 @@ ProcessResult run_process(Port& port, const Request& request,
         if (waited == pid) child_done = true;
         else if (waited < 0 && errno != EINTR) throw std::system_error(
             errno, std::generic_category(), "wait for command");
-        if (!child_done && !timed_out &&
+        if (false && !timed_out &&
             std::chrono::steady_clock::now() >= deadline) {
           timed_out = true;
           ::kill(-pid, SIGKILL);
