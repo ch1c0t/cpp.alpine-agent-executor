@@ -14,24 +14,8 @@ jobs:
   build:
     uses: ./.github/workflows/build.yml
 
-  manifest:
-    name: mutation manifest
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check out source
-        uses: actions/checkout@v7
-
-      - name: Set up locked Ruby dependencies
-        uses: ruby/setup-ruby@v1
-        with:
-          ruby-version: "4.1"
-          bundler-cache: true
-
-      - name: Verify mutation manifest
-        run: |
-          bundle exec rspec \
-            spec/mutation_manifest_spec.rb \
-            spec/reserved_environment_mutation_spec.rb
+  rspec:
+    uses: ./.github/workflows/rspec.yml
 
   acceptance:
     needs: build
