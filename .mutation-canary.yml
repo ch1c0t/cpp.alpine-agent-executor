@@ -29,6 +29,8 @@ mutations:
     patch: scripts/mutations/protocol-version.patch
     allowed_files:
       - src/protocol.cpp
+    source: src/protocol.cpp
+    spec: spec/acceptance/execution/protocol_version_spec.rb
     expected_failures:
       - example: rejects unsupported protocol versions
         assertion: expected rejected request
@@ -37,6 +39,8 @@ mutations:
     patch: scripts/mutations/reserved-environment.patch
     allowed_files:
       - src/protocol.cpp
+    source: src/protocol.cpp
+    spec: spec/acceptance/execution/environment_spec.rb
     expected_failures:
       - example: rejects LD_PRELOAD overrides
         assertion: expected rejected request
@@ -55,6 +59,8 @@ mutations:
     patch: scripts/mutations/output-events.patch
     allowed_files:
       - src/process.cpp
+    source: src/process.cpp
+    spec: spec/acceptance/execution/streams_spec.rb
     expected_failures:
       - example: passes allowed environment variables to commands
         assertion: expected stdout output
@@ -71,6 +77,8 @@ mutations:
     patch: scripts/mutations/timeout-enforcement.patch
     allowed_files:
       - src/process.cpp
+    source: src/process.cpp
+    spec: spec/acceptance/execution/timeout_spec.rb
     expected_failures:
       - example: terminates the process group after its deadline
         assertion: expected one completion exit=124
@@ -79,6 +87,8 @@ mutations:
     patch: scripts/mutations/disconnect-process-group.patch
     allowed_files:
       - src/process.cpp
+    source: src/process.cpp
+    spec: spec/acceptance/hotplug/interrupt_spec.rb
     expected_failures:
       - example: kills a running command and accepts a replacement
         assertion: disconnect left a descendant process alive
