@@ -12,8 +12,8 @@ github:
     "rspec / rspec": success
     "acceptance / rspec": failure
   artifact:
-    name: rspec-report
-    file: rspec-report.json
+    name: acceptance.rspec-report
+    file: acceptance.rspec-report.json
     format: rspec-json
 
 pull_request:
