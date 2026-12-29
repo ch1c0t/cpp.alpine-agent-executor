@@ -19,8 +19,8 @@ jobs:
 
   acceptance:
     needs: build
-    uses: ch1c0t/alpine-agent-executor.acceptance/.github/workflows/acceptance.yml@b18741171fc811ce8ae3ed667736c66ac9fa35b9f230c2e5d678e92deb27dc91
+    uses: ch1c0t/alpine-agent-executor.acceptance/.github/workflows/acceptance.yml@1e31f4e0c24b90b4b7f16e8eb2217a28807780b1ddc6817748483d1a2ff639a2
     with:
-      suite-ref: b18741171fc811ce8ae3ed667736c66ac9fa35b9f230c2e5d678e92deb27dc91
+      suite-ref: 1e31f4e0c24b90b4b7f16e8eb2217a28807780b1ddc6817748483d1a2ff639a2
       artifact-name: alpine-agent-executor
       executable-name: alpine-agent-executor
