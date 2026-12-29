@@ -1,0 +1,38 @@
+name: RSpec
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  rspec:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      - name: Set up locked Ruby dependencies
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "4.1"
+          bundler-cache: true
+
+      - name: Run C++ project specs
+        run: |
+          mkdir -p build
+          bundle exec rspec \
+            --format progress \
+            --format json \
+            --out build/project-rspec-report.json \
+            spec
+
+      - name: Upload project RSpec report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: project-rspec-report
+          path: build/project-rspec-report.json
+          if-no-files-found: warn
+          retention-days: 7
