@@ -6,6 +6,7 @@
 #include <cerrno>
 #include <chrono>
 #include <csignal>
+#include <signal.h>
 #include <cstring>
 #include <fcntl.h>
 #include <poll.h>
