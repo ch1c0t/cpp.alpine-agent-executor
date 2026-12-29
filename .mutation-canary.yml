@@ -9,6 +9,7 @@ github:
   overall_conclusion: failure
   jobs:
     "build / build": success
+    "rspec / rspec": success
     "acceptance / rspec": failure
   artifact:
     name: rspec-report
