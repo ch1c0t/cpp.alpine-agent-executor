@@ -81,7 +81,7 @@ runs against the built C++ executable through `ALPINE_AGENT_EXECUTOR`.
 Mutation canaries use the standalone
 [mutation-canary](https://github.com/ch1c0t/mutation-canary) CLI.
 Install it on `$PATH` by following its
-[installation instructions](https://github.com/ch1c0t/mutation-canary#install-the-command-on-path).
+[installation instructions](https://github.com/ch1c0t/mutation-canary#install-the-command).
 
 From this repository, run one canary at a time:
 
