@@ -25,14 +25,14 @@ jobs:
           bundle exec rspec \
             --format progress \
             --format json \
-            --out build/project-rspec-report.json \
+            --out build/project.rspec-report.json \
             spec
 
       - name: Upload project RSpec report
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: project-rspec-report
-          path: build/project-rspec-report.json
+          name: project.rspec-report
+          path: build/project.rspec-report.json
           if-no-files-found: warn
           retention-days: 7
