@@ -14,7 +14,29 @@ jobs:
   build:
     uses: ./.github/workflows/build.yml
 
+  manifest:
+    name: mutation manifest
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      - name: Set up locked Ruby dependencies
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "4.1"
+          bundler-cache: true
+
+      - name: Verify mutation manifest
+        run: |
+          bundle exec rspec \
+            spec/mutation_manifest_spec.rb \
+            spec/reserved_environment_mutation_spec.rb
+
   acceptance:
     needs: build
-    uses: ./.github/workflows/acceptance.yml
-
+    uses: ch1c0t/alpine-agent-executor.acceptance/.github/workflows/acceptance.yml@f555fd0328cff810e4670b517b1b9dd922c292272e5b743a3f59ab1dde414427
+    with:
+      suite-ref: f555fd0328cff810e4670b517b1b9dd922c292272e5b743a3f59ab1dde414427
+      artifact-name: alpine-agent-executor
+      executable-name: alpine-agent-executor
