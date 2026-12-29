@@ -80,7 +80,8 @@ The cross-implementation black-box suite lives in
 [ch1c0t/alpine-agent-executor.acceptance](https://github.com/ch1c0t/alpine-agent-executor.acceptance).
 CI runs it against the built executable after the C++ build job. It owns
 the behavior contract shared with other executor implementations and
-uploads the `rspec-report` artifact consumed by mutation-canary.
+uploads the `acceptance.rspec-report` artifact containing
+`acceptance.rspec-report.json`. Mutation-canary reads this report.
 
 ## Project RSpec suite
 
@@ -88,8 +89,8 @@ The separate reusable workflow in `.github/workflows/rspec.yml` tests
 C++-repository contracts without launching the built executable. It checks
 CMake source registration and compiler settings, version consistency,
 OpenRC packaging paths and defaults, and mutation patch boundaries and
-expected outcomes. Its `project-rspec-report` artifact is kept separate
-from the shared acceptance report.
+expected outcomes. Its `project.rspec-report` artifact contains
+`project.rspec-report.json` and is independent of the acceptance report.
 
 ## Mutation PR checks
 
