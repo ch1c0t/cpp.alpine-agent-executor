@@ -1,0 +1,84 @@
+version: 1
+
+github:
+  provider: github-actions
+  workflow: ci.yml
+  event: pull_request
+  timeout_seconds: 2400
+  poll_interval_seconds: 10
+  overall_conclusion: failure
+  jobs:
+    "build / build": success
+    "acceptance / rspec": failure
+  artifact:
+    name: rspec-report
+    file: rspec-report.json
+    format: rspec-json
+
+pull_request:
+  base: main
+  branch_prefix: mutation-canary
+  title: "[mutation] %{name}"
+  keep_unexpected: true
+
+git:
+  remote: origin
+
+mutations:
+  - name: protocol-version
+    patch: scripts/mutations/protocol-version.patch
+    allowed_files:
+      - src/protocol.cpp
+    expected_failures:
+      - example: rejects unsupported protocol versions
+        assertion: expected rejected request
+
+  - name: reserved-environment
+    patch: scripts/mutations/reserved-environment.patch
+    allowed_files:
+      - src/protocol.cpp
+    expected_failures:
+      - example: rejects LD_PRELOAD overrides
+        assertion: expected rejected request
+      - example: rejects LD_LIBRARY_PATH overrides
+        assertion: expected rejected request
+      - example: rejects PATH overrides
+        assertion: expected rejected request
+      - example: rejects IFS overrides
+        assertion: expected rejected request
+      - example: rejects ENV overrides
+        assertion: expected rejected request
+      - example: rejects BASH_ENV overrides
+        assertion: expected rejected request
+
+  - name: output-events
+    patch: scripts/mutations/output-events.patch
+    allowed_files:
+      - src/process.cpp
+    expected_failures:
+      - example: passes allowed environment variables to commands
+        assertion: expected stdout output
+      - example: does not interpret shell metacharacters
+        assertion: expected stdout output
+      - example: captures stderr separately
+        assertion: expected stderr output
+      - example: streams output larger than one read buffer
+        assertion: expected stdout output
+      - example: streams output and records completion
+        assertion: expected stdout output
+
+  - name: timeout-enforcement
+    patch: scripts/mutations/timeout-enforcement.patch
+    allowed_files:
+      - src/process.cpp
+    expected_failures:
+      - example: terminates the process group after its deadline
+        assertion: expected one completion exit=124
+
+  - name: disconnect-process-group
+    patch: scripts/mutations/disconnect-process-group.patch
+    allowed_files:
+      - src/process.cpp
+    expected_failures:
+      - example: kills a running command and accepts a replacement
+        assertion: disconnect left a descendant process alive

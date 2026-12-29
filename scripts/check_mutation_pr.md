@@ -1,55 +1,39 @@
-# Mutation pull-request canary
+# Mutation pull-request canaries
+
+This repository uses the standalone
+[mutation-canary](https://github.com/ch1c0t/mutation-canary) CLI.
+Install it on `$PATH` using the
+[upstream instructions](https://github.com/ch1c0t/mutation-canary#install-the-command-on-path).
 
 Run one mutation at a time:
 
-```sh
-scripts/check_mutation_pr --list
-scripts/check_mutation_pr protocol-version
-scripts/check_mutation_pr protocol-version test/acceptance-hardening
-```
+~~~sh
+mutation-canary --list
+mutation-canary protocol-version
+mutation-canary --base test/acceptance-hardening protocol-version
+~~~
 
-The base branch is optional and defaults to `main`. Passing an explicit
-base branch is useful when testing a workflow or spec change before it
-reaches `main`.
+The project-specific manifest is `.mutation-canary.yml`. It declares
+the patch, exact allowed source files, GitHub Actions workflow and job
+conclusions, report artifact, and complete expected RSpec failure set.
 
-Each invocation opens exactly one temporary pull request for the
-selected mutation. It waits for the pull-request CI and requires:
+The canary requires:
 
-- `build / build` to pass.
+- `build / build` to succeed.
 - `acceptance / rspec` to fail.
-- The uploaded RSpec JSON report to contain exactly the expected set
-  of failed examples and assertions.
-- No additional failed examples or errors outside examples.
+- The uploaded `rspec-report.json` to contain exactly the expected
+  failed examples and assertion messages.
+- No errors outside examples or unexpected failures.
 
-A mutation may affect more than one acceptance example. The expected
-failure set is declared explicitly for each mutation, so both missing
-and unexpected failures make verification fail.
-
-The build workflow also verifies the acceptance spec file limits.
-The selected mutation patch is checked when the temporary worktree is
-prepared; no separate lint workflow is needed.
+The acceptance workflow already uploads the RSpec JSON report with
+`if: always()`, so failed acceptance examples remain inspectable.
+Mutation PRs are excluded from the push trigger to avoid duplicate
+runs; their pull-request workflow still executes.
 
 A verified PR is closed and its remote branch deleted. Unexpected
-results leave the PR open for inspection by default. Set
-`MUTATION_KEEP_FAILED_PR=0` to close unexpected PRs as well.
+results remain open by default. Change
+`pull_request.keep_unexpected` in the manifest to close them as well.
 
-The runner requires Ruby 4.1, Git, and GitHub CLI (`gh`). Authenticate
-with `gh auth login`, or set `MUTATION_PR_TOKEN`. The token needs
-Contents write, Pull requests write, and Actions read permissions.
-When running in GitHub Actions, provide a PAT or GitHub App token as
-`MUTATION_PR_TOKEN`; the default `GITHUB_TOKEN` makes resulting PR
-workflows approval-required.
-
-The check wait defaults to 40 minutes. Change it with
-`MUTATION_WAIT_SECONDS`. Downloaded RSpec reports are saved in
-`build/mutation-pr-logs/`.
-
-## Mutation cases
-
-| Name | Source | Acceptance spec |
-| --- | --- | --- |
-| `protocol-version` | `src/protocol.cpp` | `protocol_version_spec.rb` |
-| `reserved-environment` | `src/protocol.cpp` | `environment_spec.rb` |
-| `output-events` | `src/process.cpp` | `streams_spec.rb` |
-| `timeout-enforcement` | `src/process.cpp` | `timeout_spec.rb` |
-| `disconnect-process-group` | `src/process.cpp` | `interrupt_spec.rb` |
+Downloaded reports are stored under `build/mutation-canary/`.
+The former `scripts/check_mutation_pr` entrypoint remains as a small
+compatibility wrapper; use the standalone command directly.
