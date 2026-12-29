@@ -73,8 +73,25 @@ The append-only audit log records request acceptance, process lifecycle,
 completion, and port connections/disconnections.
 
 See [docs/PROTOCOL.md](docs/PROTOCOL.md) for the wire protocol.
-The RSpec acceptance suite is copied from the Rust implementation and
-runs against the built C++ executable through `ALPINE_AGENT_EXECUTOR`.
+The canonical black-box acceptance suite is maintained in
+[ch1c0t/alpine-agent-executor.acceptance](https://github.com/ch1c0t/alpine-agent-executor.acceptance).
+It runs against the built executable through `ALPINE_AGENT_EXECUTOR`.
+
+## Acceptance suite
+
+CI calls the shared acceptance repository's reusable workflow after the
+C++ executable is built. The workflow and suite checkout are both pinned
+to the same immutable suite commit in `.github/workflows/ci.yml`.
+The shared workflow downloads the executable artifact from the caller's
+run and uploads the `rspec-report` artifact consumed by mutation-canary.
+
+Acceptance tests belong in the shared repository when they describe
+externally observable behavior required of every implementation.
+Implementation-specific tests, including mutation-manifest validation,
+remain in this repository.
+
+The local manifest specs run as a separate CI job and do not depend on
+the executor binary.
 
 ## Mutation PR checks
 
