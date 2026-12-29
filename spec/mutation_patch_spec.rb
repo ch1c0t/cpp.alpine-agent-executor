@@ -14,7 +14,7 @@ RSpec.describe "C++ mutation patches" do
         "git", "apply", "--numstat", item.fetch("patch"),
         chdir: root
       )
-      paths = output.lines.map { |line| line.split("\t").last }
+      paths = output.lines.map { |line| line.split("\t").last.chomp }
       expect(status.success?).to be(true)
       expect(paths).to match_array(item.fetch("allowed_files"))
       expect(item.fetch("allowed_files")).to include(
