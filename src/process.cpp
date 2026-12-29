@@ -6,6 +6,7 @@
 #include <cerrno>
 #include <chrono>
 #include <csignal>
+#include <signal.h>
 #include <cstring>
 #include <fcntl.h>
 #include <poll.h>
@@ -77,6 +78,12 @@ pid_t spawn(const Request& request, int out[2], int err[2]) {
   if (pid < 0) throw std::system_error(
       errno, std::generic_category(), "fork command");
   if (pid == 0) {
+    struct sigaction action {};
+    action.sa_handler = SIG_DFL;
+    if (::sigemptyset(&action.sa_mask) < 0 ||
+        ::sigaction(SIGPIPE, &action, nullptr) < 0) {
+      child_error(exec_pipe[1]);
+    }
     close_fd(out[0]); close_fd(err[0]); close_fd(exec_pipe[0]);
     if (::setsid() < 0) child_error(exec_pipe[1]);
     if (request.cwd && ::chdir(request.cwd->c_str()) != 0) {
